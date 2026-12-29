@@ -1,0 +1,24 @@
+# Copiază versiunile noi din repo-urile private ale aplicațiilor: din oră în oră sau la apăsarea butonului „Run workflow”.
+name: Publică
+on:
+  schedule: [{ cron: "17 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: publica }
+jobs:
+  publica:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full
+      - run: python3 scripts/publica.py
+        env:
+          APPS_TOKEN: ${{ secrets.APPS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+      - name: Pagina PulseHub
+        if: always()
+        run: |
+          git diff --quiet README.md && exit 0
+          git config user.name allecsei; git config user.email allecsei@users.noreply.github.com
+          git commit -qm "Actualizează lista versiunilor" README.md && git push
