@@ -18,11 +18,10 @@ TEST = "--test" in sys.argv
 KEY = re.compile(rb"github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{36}")
 # de_la: cea mai veche versiune care se publică aici.
 APPS = [
-    dict(id="pulsemix", nume="PulseMix", repo="PulseMix", de_la="0.9.23", setup="PulseMix_Setup.exe", portabil="PulseMix.exe", extra=[], despre="Mixezi live și emiți la radio, din aceeași aplicație."),
-    dict(id="pulserec", nume="PulseRec", repo="PulseRec", de_la="1.5.3", setup="PulseRec-Setup-x64.exe", portabil=None, ramura="updates", extra=[], despre="Înregistrezi, reiei momentul și transmiți live."),
-    dict(id="pulsestudio", nume="PulseStudio", repo="PulseStudio", de_la="0.5.2", setup="PulseStudio_Setup.exe", portabil=None, ramura="updates", extra=[], despre="Montezi video, de la prima tăietură la export."),
-    dict(id="pulseone", nume="PulseOne", repo="PulseOne", de_la="1.3.2", setup="PulseOneSetup.exe", portabil="PulseOnePortable.exe", extra=["PulseOneSetup.exe.blockmap", "latest.yml.sig", "latest.yml"], despre="Navighezi fără reclame și fără trackere."),
-    dict(id="pulsemp", nume="PulseMP Launcher", repo="PulseMP-Launcher", de_la="1.3.1", setup="PulseMP_Setup.exe", portabil="PulseMP_Portable.zip", extra=[], despre="Intri pe SA-MP direct, fără samp.exe."),
+    dict(id="pulsemix", nume="PulseMix", repo="PulseMix", de_la="0.9.23", setup="PulseMix_Setup.exe", extra=[], despre="Mixezi live și emiți la radio, din aceeași aplicație."),
+    dict(id="pulsestudio", nume="PulseStudio", repo="PulseStudio", de_la="0.5.2", setup="PulseStudio_Setup.exe", ramura="updates", extra=[], despre="Montezi video, de la prima tăietură la export."),
+    dict(id="pulseone", nume="PulseOne", repo="PulseOne", de_la="1.3.2", setup="PulseOneSetup.exe", extra=["PulseOneSetup.exe.blockmap", "latest.yml.sig", "latest.yml"], despre="Navighezi fără reclame și fără trackere."),
+    dict(id="pulsemp", nume="PulseMP Launcher", repo="PulseMP-Launcher", de_la="1.3.1", setup="PulseMP_Setup.exe", extra=[], despre="Intri pe SA-MP direct, fără samp.exe."),
 ]
 
 
@@ -92,7 +91,7 @@ def suma(f):
 def fara_cheie(app, f, tmp):
     """Oprește publicarea dacă în fișier e o cheie GitHub. Dacă nu poate verifica, refuză."""
     d = f.read_bytes()
-    if KEY.search(d) or b"PULSEREC-KEY:" in d[-1024:]:
+    if KEY.search(d):
         raise Refuzat(f"{f.name} conține o cheie")
     if app["id"] in ("pulsemix", "pulseone") and f.suffix == ".exe":
         x = tmp / ("x-" + f.stem)
@@ -139,11 +138,11 @@ def publica(app):
     versiune = versiune.lstrip("v")
     if numar(versiune) < numar(app["de_la"]):
         return vechi, f"aștept versiunea {app['de_la']} (în repo ultima e {versiune})"
-    if vechi and numar(vechi["version"]) >= numar(versiune):
+    if vechi and numar(vechi["version"]) >= numar(versiune) and list(vechi.get("files", {})) == [app["setup"]]:
         return vechi, f"{vechi['version']} e deja publicat"
     with tempfile.TemporaryDirectory() as t:
         t = pathlib.Path(t)
-        principale = [n for n in (app["setup"], app["portabil"]) if n]
+        principale = [app["setup"]]
         fisiere = []
         for n in principale + app["extra"]:
             ia(n, t / n)
@@ -162,6 +161,11 @@ def publica(app):
         # update.json la sfârșit: aplicațiile văd versiunea nouă abia când fișierele ei sunt la locul lor
         for f in [*fisiere, t / "update.json"]:
             gh("release", "upload", app["id"], str(f), "--repo", HUB, "--clobber")
+        # ce nu mai face parte din versiune (de exemplu o variantă veche) se scoate
+        j = json.loads(gh("release", "view", app["id"], "--repo", HUB, "--json", "assets", stdout=subprocess.PIPE).stdout)
+        for a in j["assets"]:
+            if a["name"] not in {f.name for f in fisiere} | {"update.json"}:
+                gh("release", "delete-asset", app["id"], a["name"], "--repo", HUB, "--yes")
         gh("release", "edit", app["id"], "--repo", HUB, "--title", titlu, "--notes-file", str(t / "note.md"))
         return nou, f"{versiune} publicat"
 
@@ -174,9 +178,8 @@ def pagina(stare):
         r += ["| Aplicație | Versiune | Descarcă |", "|:--|:--|:--|"]
         for a in gata:
             s = stare[a["id"]]
-            alt = f" · [portabil]({baza}/download/{a['id']}/{a['portabil']})" if a["portabil"] else ""
             r.append(f"| **{a['nume']}**<br>{a['despre']} | [{s['version']}]({baza}/tag/{a['id']})<br>{round(s['size'] / 1e6)} MB | "
-                     f"<a href=\"{baza}/download/{a['id']}/{a['setup']}\"><img src=\"assets/descarca-{a['id']}.svg\" alt=\"Descarcă {a['nume']}\" height=\"44\"></a>{alt} |")
+                     f"<a href=\"{baza}/download/{a['id']}/{a['setup']}\"><img src=\"assets/descarca-{a['id']}.svg\" alt=\"Descarcă {a['nume']}\" height=\"44\"></a> |")
         r += ["", "Aplicațiile nu au certificat Windows plătit, așa că SmartScreen poate afișa un avertisment la prima pornire. Suma de control SHA-256 a fiecărui fișier e pe pagina versiunii."]
     else:
         r += ["Primele versiuni apar aici în curând."]
