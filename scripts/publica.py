@@ -21,7 +21,7 @@ APPS = [
     dict(id="pulsemix", nume="PulseMix", repo="PulseMix", de_la="0.9.23", setup="PulseMix_Setup.exe", extra=[], despre="Mixezi live și emiți la radio, din aceeași aplicație."),
     dict(id="pulsestudio", nume="PulseStudio", repo="PulseStudio", de_la="0.5.2", setup="PulseStudio_Setup.exe", ramura="updates", extra=[], despre="Montezi video, de la prima tăietură la export."),
     dict(id="pulseone", nume="PulseOne", repo="PulseOne", de_la="1.3.2", setup="PulseOneSetup.exe", extra=["PulseOneSetup.exe.blockmap", "latest.yml.sig", "latest.yml"], despre="Navighezi fără reclame și fără trackere."),
-    dict(id="pulsemp", nume="PulseMP Launcher", repo="PulseMP-Launcher", de_la="1.3.1", setup="PulseMP_Setup.exe", extra=[], despre="Intri pe SA-MP direct, fără samp.exe."),
+    dict(id="pulsemp", nume="PulseMP Launcher", repo="PulseMP-Launcher", de_la="1.0.0", setup="PulseMP_Setup.exe", extra=[], despre="Intri pe SA-MP direct, fără samp.exe."),
 ]
 
 
